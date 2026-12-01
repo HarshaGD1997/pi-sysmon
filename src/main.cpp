@@ -8,6 +8,32 @@
 #include <string>
 #include <string_view>
 
+struct CpuTime{
+	
+	std::string label;
+	unsigned long long user = 0;
+	unsigned long long nice = 0;
+	unsigned long long system = 0;
+	unsigned long long idle = 0;
+	unsigned long long iowait = 0;
+	unsigned long long irq = 0;
+	unsigned long long softirq = 0;
+	unsigned long long steal = 0;
+	unsigned long long guest = 0;
+	unsigned long long guest_nice = 0;
+
+	unsigned long long idle_time() const{
+		return idle + iowait;
+	}
+
+	unsigned long long working_time() const{
+		return user + nice + system + irq + softirq + steal; // guest and guest_nice are included in 
+								     // user and nice 
+								     // guest and guest_nice are applicable
+								     // only during virtualization
+	}
+};	
+
 bool is_cpu_label(const std::string& label){
 	
 	if(label.compare(0,3, "cpu") != 0){
@@ -25,19 +51,6 @@ bool is_cpu_label(const std::string& label){
 int main(){
 			
 	const char* const path = "/proc/stat"; // Represent fixed file path
-
-	constexpr std::array<std::string_view, 10> field_names = {
-		"user",
-		"nice",
-		"system",
-		"idle",
-		"iowait",
-		"irq",
-		"softirq",
-		"steal",
-		"guest",
-		"guest_nice"
-	};
 
 	std::ifstream file(path);
 
@@ -58,15 +71,26 @@ int main(){
 			continue;
 		}
 
-		std::cout << label << "\n";
+		CpuTime t;
+		t.label = label;
+		iss >> t.user >> t.nice >> t.system >> t.idle >> t.iowait >> t.irq >> t.softirq 
+	            >> t.steal >> t.guest >> t.guest_nice;
+		
+		std::cout << t.label << "\n";
+		std::cout << "user : " << t.user << "\n";
+		std::cout << "nice : "  << t.nice << "\n";
+		std::cout << "system : " << t.system << "\n";
+		std::cout << "idle : " << t.idle << "\n";
+		std::cout << "iowait : " << t.iowait << "\n";
+		std::cout << "irq : " << t.irq << "\n";
+		std::cout << "softirq : " << t.softirq << "\n";
+		std::cout << "steal : " << t.steal << "\n";
+		std::cout << "guest : " << t.guest << "\n";
+		std::cout << "guest nice : " << t.guest_nice << "\n";
+		std::cout << "idle time : " <<  t.idle_time() << "\n";
+		std::cout << "working time : " << t.working_time() << "\n";
 
-		for(const auto& field : field_names){
-			unsigned long long value = 0;
-			if(!(iss >> value)){
-				break;
-			}
-			std::cout << " " << field << " : " << value << "\n";
-		}
+	
 
 	}
 
