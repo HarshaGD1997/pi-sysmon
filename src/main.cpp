@@ -1,4 +1,3 @@
-#include <array>
 #include <cctype>
 #include <cstddef>
 #include <cstdlib>
@@ -6,7 +5,8 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <string_view>
+#include <utility>
+#include <vector>
 
 struct CpuTime{
 	
@@ -48,40 +48,44 @@ bool is_cpu_label(const std::string& label){
 	return true;
 }
 
-int main(){
-			
-	const char* const path = "/proc/stat"; // Represent fixed file path
+std::vector<CpuTime> read_cpu_times() {
+    
+    std::vector<CpuTime> result;
+    std::ifstream file("/proc/stat");
+    if(!file.is_open()){
+        return {};
+    }
 
-	std::ifstream file(path);
+    std::string line;
 
-	if(!file.is_open()){
-		std::cerr << "Failed to open file : " << path << "\n";
-		return EXIT_FAILURE;
-	}
+    while(std::getline(file, line)){
+        
+        std::istringstream iss(line);
+        std::string label;
+        iss >> label;
+        if(!is_cpu_label(label)){
+            continue;
+        }
 
-	std::string line;
-	
-	while(std::getline(file, line)){
-		std::istringstream iss(line);
+        CpuTime t;
+        t.label = label;
+        iss >> t.user >> t.nice >> t.system >> t.idle >> t.iowait >> t.irq >> t.softirq >> t.steal 
+            >> t.guest >> t.guest_nice;
+        
+        result.push_back(std::move(t));
+    }
 
-		std::string label;
-		iss >> label;
+    return result;
+}
 
-		if(!is_cpu_label(label)){
-			continue;
-		}
+void print_cpu_time(const CpuTime& t){
 
-		CpuTime t;
-		t.label = label;
-		iss >> t.user >> t.nice >> t.system >> t.idle >> t.iowait >> t.irq >> t.softirq 
-	            >> t.steal >> t.guest >> t.guest_nice;
-		
-		std::cout << t.label << "\n";
+    	std::cout << t.label << "\n";
 		std::cout << "user : " << t.user << "\n";
 		std::cout << "nice : "  << t.nice << "\n";
 		std::cout << "system : " << t.system << "\n";
 		std::cout << "idle : " << t.idle << "\n";
-		std::cout << "iowait : " << t.iowait << "\n";
+        std::cout << "iowait : " << t.iowait << "\n";
 		std::cout << "irq : " << t.irq << "\n";
 		std::cout << "softirq : " << t.softirq << "\n";
 		std::cout << "steal : " << t.steal << "\n";
@@ -90,10 +94,23 @@ int main(){
 		std::cout << "idle time : " <<  t.idle_time() << "\n";
 		std::cout << "working time : " << t.working_time() << "\n";
 
-	
+}
 
-	}
+int main(){
+	
+    std::vector<CpuTime> cpus = read_cpu_times();
+
+    if(cpus.empty()){
+        std::cerr << "failed to read /proc/stat\n";
+       return EXIT_FAILURE; 
+    }
+
+    for(const auto& cpu : cpus){
+        print_cpu_time(cpu);
+
+    }
 
 	return EXIT_SUCCESS;
+
 }
 
