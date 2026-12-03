@@ -1,9 +1,11 @@
 #include "proc_stat.hpp"
+#include "cpu_temp.hpp"
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <thread>
 #include <vector>
 
@@ -40,6 +42,14 @@ int main(){
                   << std::right << std::fixed << std::setprecision(1)
                   << std::setw(5) << pct << " %\n";
 
+    }
+
+    const std::optional<double> temp = read_cpu_temperature();
+    if(temp == std::nullopt){
+        std::cerr << "Error with reading the temperature\n";
+    }
+    else{
+        std::cout << "temp  : " << std::fixed << std::setprecision(1) << std::setw(5) << *temp << " C\n";
     }
 
     return EXIT_SUCCESS;
